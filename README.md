@@ -13,41 +13,51 @@ Basic usage
 In a form validating parameters of an API function:
 
     <?php
-    // file: app/forms/api/orders/create_order_form.php
-    class CreateOrderForm extends ApplicationForm {
+    // file: app/forms/api/orders/index_form.php
+    class IndexForm extends OrdersForm {
 
       function set_up(){
-        $this->add_field("customer_id", new IntegerField([
-          "required" => true
+        $this->add_field("date_from", new IsoDateField([
+          "required" => false,
+        ]));
+
+        $this->add_field("date_to", new IsoDateField([
+          "required" => false,
         ]));
 
         // other fields...
-
-        $this->add_field("delivery_date", new IsoDateField([
-          "required" => true
-        ]));
       }
     }
 
-Validating the API request params against the form:
+In the corresponding API controller:
 
     <?php
-    // file: app/api_functions/orders/create_order.php
-    $form = new CreateOrderForm(["data" => $params]);
-    if(!$form->is_valid()){
-      return $this->apiError($form->get_errors());
+    // file: app/controllers/api/orders_controller.php
+    class OrdersController extends ApiController {
+
+      function index(){
+        if(!$this->params->isEmpty() && ($d = $this->form->validate($this->params))){
+          $orders = Order::FindAll([
+            "conditions" => ["ordered_at::date BETWEEN :date_from AND :date_to"],
+            "bind_ar" => [
+              ":date_from" => $d["date_from"] ?: "1970-01-01",
+              ":date_to" => $d["date_to"] ?: "2999-12-31",
+            ],
+          ]);
+
+          // ...
+        }
+      }
     }
 
-    $delivery_date = $form->cleaned_data["delivery_date"]; // e.g. "2026-12-24"
-
-The cleaned value is a normalized ISO date string (`YYYY-mm-dd`), regardless of whether the input contained a time part or a different (but still unambiguous) separator.
+The cleaned value in `$d["date_from"]`/`$d["date_to"]` is a normalized ISO date string (`YYYY-mm-dd`), regardless of whether the input contained a time part or a different (but still unambiguous) separator.
 
 Special cases
 -------------
 
 It's possible to restrict the accepted range with `min_date` and `max_date`.
 
-    $this->add_field("delivery_date", new IsoDateField([
+    $this->add_field("date_from", new IsoDateField([
       "min_date" => "2026-01-01",
       "max_date" => "2027-01-01"
     ]));
