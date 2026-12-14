@@ -7,8 +7,8 @@
         "license": ["MIT"],
         "authors": [
                 {
-                        "name": "Jaromir Tomek",
-                        "homepage": "https://github.com/yarri"
+                        "name": "ATK14 Development Team",
+                        "homepage": "https://github.com/orgs/atk14/people"
                 }
         ],
         "require": {
